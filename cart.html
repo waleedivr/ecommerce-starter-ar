@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سلة الشراء — متجري</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Cpath d='M30 40h40l-4 32H34z' fill='%23fff'/%3E%3Cpath d='M40 40a10 10 0 0 1 20 0' fill='none' stroke='%23fff' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">م</span>
+      <span>متجري<small>متجر رقمي عربي جاهز</small></span>
+    </a>
+    <nav class="site-nav" aria-label="التنقل الرئيسي">
+      <a href="index.html">الكتالوج</a>
+      <a href="cart.html" aria-current="page">السلة</a>
+      <a href="admin.html">لوحة الإدارة</a>
+    </nav>
+    <a class="cart-link" href="cart.html">
+        <span aria-hidden="true">🛒</span>
+        <span>السلة</span>
+        <span class="cart-count" data-cart-count>0</span>
+      </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="section-head">
+    <h1>سلة الشراء</h1>
+    <a class="small muted" href="index.html">أضف منتجات تانية ←</a>
+  </div>
+
+  <div id="cart-empty" class="empty-state" hidden>
+    <span class="big" aria-hidden="true">🛒</span>
+    <h3>السلة فاضية</h3>
+    <p class="muted">اختار منتج من الكتالوج وابدأ التسوق.</p>
+    <a class="btn btn--brand" href="index.html">تصفح المنتجات</a>
+  </div>
+
+  <div class="cart-layout" id="cart-layout" hidden>
+    <section class="panel" aria-label="منتجات السلة">
+      <h2>المنتجات</h2>
+      <div id="lines"></div>
+    </section>
+
+    <aside class="panel" aria-label="ملخص الطلب">
+      <h2>ملخص الطلب</h2>
+      <div class="summary-row"><span>المجموع الفرعي</span><span id="subtotal">0</span></div>
+      <div class="summary-row"><span>الشحن</span><span id="shipping">0</span></div>
+      <div class="summary-row" id="discount-row" hidden><span>الخصم</span><span id="discount">0</span></div>
+
+      <div class="coupon-row">
+        <input id="coupon" type="text" placeholder="كود الخصم (SAVE10)" aria-label="كود الخصم" autocomplete="off">
+        <button class="btn btn--ghost btn--sm" id="apply-coupon" type="button">تطبيق</button>
+      </div>
+      <p class="small muted" id="coupon-note" hidden></p>
+
+      <div class="summary-row summary-row--total"><span>الإجمالي</span><span id="total">0</span></div>
+      <p class="hint" id="ship-hint"></p>
+      <a class="btn btn--brand btn--block" id="checkout" href="checkout.html" style="margin-top:14px">إتمام الطلب</a>
+      <button class="btn btn--ghost btn--block" id="clear" type="button" style="margin-top:8px">تفريغ السلة</button>
+      <p class="small muted" style="margin-top:12px">السلة محفوظة في المتصفح (localStorage)، فمش هتضيع لو قفلت الصفحة.</p>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span>© 2026 متجري — قالب مفتوح المصدر برخصة MIT.</span>
+    <nav aria-label="روابط تذييل">
+      <a href="index.html">الكتالوج</a>
+      <a href="cart.html">السلة</a>
+      <a href="admin.html">لوحة الإدارة</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="products.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var COUPON_KEY = 'ec_coupon_v1';
+  var linesHost = document.getElementById('lines');
+  var emptyBox = document.getElementById('cart-empty');
+  var layout = document.getElementById('cart-layout');
+  var couponInput = document.getElementById('coupon');
+  var couponNote = document.getElementById('coupon-note');
+
+  function savedCoupon() {
+    try { return localStorage.getItem(COUPON_KEY) || ''; } catch (e) { return ''; }
+  }
+  function storeCoupon(code) {
+    try {
+      if (code) localStorage.setItem(COUPON_KEY, code);
+      else localStorage.removeItem(COUPON_KEY);
+    } catch (e) {}
+  }
+
+  var activeCoupon = savedCoupon();
+
+  function lineHtml(line) {
+    var p = line.product;
+    return '<div class="cart-line" data-id="' + STORE.escapeHtml(p.id) + '">' +
+      '<div class="cart-thumb" style="background:' + p.gradient + '" aria-hidden="true">' + p.emoji + '</div>' +
+      '<div>' +
+        '<h3><a href="product.html?id=' + encodeURIComponent(p.id) + '">' + STORE.escapeHtml(p.name) + '</a></h3>' +
+        '<div class="small muted">' + STORE.escapeHtml(p.category) + ' · ' +
+          (p.type === 'digital' ? 'رقمي' : 'يُشحن') + ' · ' + STORE.money(p.price) + ' للقطعة</div>' +
+        '<div class="cart-line-actions">' +
+          '<div class="qty" role="group" aria-label="كمية ' + STORE.escapeHtml(p.name) + '">' +
+            '<button type="button" data-step="-1" data-id="' + STORE.escapeHtml(p.id) + '" aria-label="تقليل">−</button>' +
+            '<input type="number" min="1" max="99" value="' + line.qty + '" data-qty="' + STORE.escapeHtml(p.id) + '" aria-label="الكمية">' +
+            '<button type="button" data-step="1" data-id="' + STORE.escapeHtml(p.id) + '" aria-label="زيادة">+</button>' +
+          '</div>' +
+          '<span class="line-total">' + STORE.money(line.lineTotal) + '</span>' +
+          '<button class="link-btn" type="button" data-remove="' + STORE.escapeHtml(p.id) + '">إزالة</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function render() {
+    var d = STORE.cartDetails(activeCoupon);
+
+    if (!d.items.length) {
+      emptyBox.hidden = false;
+      layout.hidden = true;
+      return;
+    }
+    emptyBox.hidden = true;
+    layout.hidden = false;
+
+    linesHost.innerHTML = d.items.map(lineHtml).join('');
+
+    document.getElementById('subtotal').textContent = STORE.money(d.subtotal);
+    document.getElementById('shipping').textContent = d.shipping ? STORE.money(d.shipping) : 'مجاني';
+    document.getElementById('total').textContent = STORE.money(d.total);
+
+    var discountRow = document.getElementById('discount-row');
+    if (d.discount > 0) {
+      discountRow.hidden = false;
+      document.getElementById('discount').textContent = '−' + STORE.money(d.discount) +
+        (d.coupon ? ' (' + d.coupon.label + ')' : '');
+    } else {
+      discountRow.hidden = true;
+    }
+
+    var hint = document.getElementById('ship-hint');
+    if (d.physicalCount === 0) {
+      hint.textContent = 'كل المنتجات في السلة رقمية، فمفيش مصاريف شحن.';
+    } else if (d.shipping === 0) {
+      hint.textContent = 'مبروك، الشحن مجاني على الطلب ده.';
+    } else {
+      hint.textContent = 'ضيف ' + STORE.money(d.remainingForFreeShipping) + ' كمان وتحصل على شحن مجاني.';
+    }
+
+    if (activeCoupon && !d.coupon) {
+      couponNote.hidden = false;
+      couponNote.textContent = 'الكود "' + activeCoupon + '" غير صحيح.';
+      couponNote.style.color = 'var(--danger)';
+    } else if (d.coupon) {
+      couponNote.hidden = false;
+      couponNote.textContent = 'الكود مطبّق: ' + d.coupon.label;
+      couponNote.style.color = 'var(--ok)';
+    } else {
+      couponNote.hidden = true;
+    }
+  }
+
+  linesHost.addEventListener('click', function (e) {
+    var step = e.target.closest('[data-step]');
+    var remove = e.target.closest('[data-remove]');
+    if (step) {
+      var id = step.getAttribute('data-id');
+      var delta = parseInt(step.getAttribute('data-step'), 10);
+      var current = 0;
+      STORE.getCart().forEach(function (l) { if (l.id === id) current = l.qty; });
+      STORE.setQty(id, current + delta);
+      render();
+    } else if (remove) {
+      STORE.removeFromCart(remove.getAttribute('data-remove'));
+      STORE.toast('تم حذف المنتج من السلة');
+      render();
+    }
+  });
+
+  linesHost.addEventListener('change', function (e) {
+    var input = e.target.closest('[data-qty]');
+    if (!input) return;
+    var v = parseInt(input.value, 10);
+    if (!v || v < 1) v = 1;
+    if (v > 99) v = 99;
+    STORE.setQty(input.getAttribute('data-qty'), v);
+    render();
+  });
+
+  document.getElementById('apply-coupon').addEventListener('click', function () {
+    var code = (couponInput.value || '').trim().toUpperCase();
+    if (!code) {
+      activeCoupon = '';
+      storeCoupon('');
+      render();
+      return;
+    }
+    if (STORE.COUPONS[code]) {
+      activeCoupon = code;
+      storeCoupon(code);
+      STORE.toast('تم تطبيق كود ' + code, 'ok');
+    } else {
+      activeCoupon = code;
+      storeCoupon(code);
+      STORE.toast('الكود غير صحيح', 'err');
+    }
+    render();
+  });
+
+  couponInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('apply-coupon').click();
+    }
+  });
+
+  document.getElementById('clear').addEventListener('click', function () {
+    if (!confirm('تفريغ السلة بالكامل؟')) return;
+    STORE.clearCart();
+    storeCoupon('');
+    activeCoupon = '';
+    render();
+  });
+
+  document.getElementById('checkout').addEventListener('click', function () {
+    if (!STORE.cartDetails(activeCoupon).items.length) {
+      document.getElementById('checkout').setAttribute('aria-disabled', 'true');
+    }
+  });
+
+  if (activeCoupon) couponInput.value = activeCoupon;
+  render();
+})();
+</script>
+</body>
+</html>

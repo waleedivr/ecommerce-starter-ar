@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة الإدارة — متجري</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Cpath d='M30 40h40l-4 32H34z' fill='%23fff'/%3E%3Cpath d='M40 40a10 10 0 0 1 20 0' fill='none' stroke='%23fff' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">م</span>
+      <span>متجري<small>متجر رقمي عربي جاهز</small></span>
+    </a>
+    <nav class="site-nav" aria-label="التنقل الرئيسي">
+      <a href="index.html">الكتالوج</a>
+      <a href="cart.html">السلة</a>
+      <a href="admin.html" aria-current="page">لوحة الإدارة</a>
+    </nav>
+    <a class="cart-link" href="cart.html">
+        <span aria-hidden="true">🛒</span>
+        <span>السلة</span>
+        <span class="cart-count" data-cart-count>0</span>
+      </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="section-head">
+    <h1>لوحة الإدارة</h1>
+    <span class="pill" id="storage-note">التعديلات محفوظة في المتصفح</span>
+  </div>
+
+  <div class="admin-layout">
+    <section class="panel" aria-label="المنتجات">
+      <div class="section-head" style="margin-top:0">
+        <h2>المنتجات (<span id="product-count">0</span>)</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn--ghost btn--sm" id="export" type="button">تصدير JSON</button>
+          <button class="btn btn--danger btn--sm" id="reset" type="button">استرجاع البيانات النموذجية</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>المنتج</th>
+              <th>القسم</th>
+              <th>النوع</th>
+              <th>السعر</th>
+              <th>المخزون</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="small muted" style="margin-top:12px">التعديلات تُحفظ في localStorage على نفس المتصفح. لربطها بمتجر حقيقي، ابعتها لـ API بدل الـ localStorage (التفاصيل في README).</p>
+    </section>
+
+    <aside class="panel" aria-label="إضافة أو تعديل منتج">
+      <h2 id="form-title">إضافة منتج جديد</h2>
+      <form id="product-form">
+        <input type="hidden" id="edit-id">
+        <div class="form-grid">
+          <div class="field field--wide">
+            <label for="p-name">اسم المنتج</label>
+            <input id="p-name" type="text" required>
+          </div>
+          <div class="field">
+            <label for="p-category">القسم</label>
+            <input id="p-category" type="text" list="cats" required>
+            <datalist id="cats"></datalist>
+          </div>
+          <div class="field">
+            <label for="p-type">النوع</label>
+            <select id="p-type">
+              <option value="physical">منتج يُشحن</option>
+              <option value="digital">منتج رقمي</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="p-price">السعر (ج.م)</label>
+            <input id="p-price" type="number" min="0" step="0.01" required>
+          </div>
+          <div class="field">
+            <label for="p-old">السعر قبل الخصم (اختياري)</label>
+            <input id="p-old" type="number" min="0" step="0.01">
+          </div>
+          <div class="field">
+            <label for="p-stock">المخزون</label>
+            <input id="p-stock" type="number" min="0" step="1" value="10">
+          </div>
+          <div class="field">
+            <label for="p-emoji">إيموجي المنتج</label>
+            <input id="p-emoji" type="text" maxlength="4" value="📦">
+          </div>
+          <div class="field field--wide">
+            <label for="p-short">وصف قصير (يظهر في الكارت)</label>
+            <input id="p-short" type="text" required>
+          </div>
+          <div class="field field--wide">
+            <label for="p-desc">الوصف الكامل</label>
+            <textarea id="p-desc"></textarea>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn btn--brand" type="submit" id="save-btn">حفظ المنتج</button>
+          <button class="btn btn--ghost" type="button" id="cancel-edit" hidden>إلغاء التعديل</button>
+        </div>
+      </form>
+    </aside>
+  </div>
+
+  <section class="panel" aria-label="الطلبات" style="margin-bottom:44px">
+    <div class="section-head" style="margin-top:0">
+      <h2>الطلبات (<span id="order-count">0</span>)</h2>
+      <button class="btn btn--ghost btn--sm" id="clear-orders" type="button">مسح الطلبات</button>
+    </div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>رقم الطلب</th>
+            <th>العميل</th>
+            <th>المحافظة</th>
+            <th>القطع</th>
+            <th>الإجمالي</th>
+            <th>الدفع</th>
+          </tr>
+        </thead>
+        <tbody id="order-rows"></tbody>
+      </table>
+    </div>
+    <p class="small muted" style="margin-top:12px" id="orders-empty">مفيش طلبات لسه. اعمل طلب من صفحة الإتمام وهيظهر هنا.</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span>© 2026 متجري — قالب مفتوح المصدر برخصة MIT.</span>
+    <nav aria-label="روابط تذييل">
+      <a href="index.html">الكتالوج</a>
+      <a href="cart.html">السلة</a>
+      <a href="admin.html">لوحة الإدارة</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="products.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var rows = document.getElementById('rows');
+  var orderRows = document.getElementById('order-rows');
+  var form = document.getElementById('product-form');
+  var formTitle = document.getElementById('form-title');
+  var saveBtn = document.getElementById('save-btn');
+  var cancelBtn = document.getElementById('cancel-edit');
+
+  var GRADIENTS = [
+    'linear-gradient(135deg,#3b82f6,#1e3a8a)',
+    'linear-gradient(135deg,#0f766e,#134e4a)',
+    'linear-gradient(135deg,#b45309,#78350f)',
+    'linear-gradient(135deg,#7c3aed,#4c1d95)',
+    'linear-gradient(135deg,#db2777,#831843)',
+    'linear-gradient(135deg,#16a34a,#14532d)'
+  ];
+
+  function products() { return STORE.getProducts(); }
+
+  function renderProducts() {
+    var list = products();
+    document.getElementById('product-count').textContent = list.length;
+    rows.innerHTML = list.map(function (p, i) {
+      var stockClass = p.type === 'digital' ? 'badge--ok' : (p.stock < 5 ? 'badge--low' : 'badge--ok');
+      return '<tr>' +
+        '<td>' + p.emoji + ' ' + STORE.escapeHtml(p.name) + '</td>' +
+        '<td>' + STORE.escapeHtml(p.category) + '</td>' +
+        '<td><span class="badge ' + (p.type === 'digital' ? 'badge--digital' : 'badge--physical') + '">' +
+          (p.type === 'digital' ? 'رقمي' : 'يُشحن') + '</span></td>' +
+        '<td>' + STORE.money(p.price) + '</td>' +
+        '<td><span class="badge ' + stockClass + '">' + (p.type === 'digital' ? '∞' : p.stock) + '</span></td>' +
+        '<td><div class="row-actions">' +
+          '<button class="btn btn--ghost btn--sm" type="button" data-edit="' + i + '">تعديل</button>' +
+          '<button class="btn btn--danger btn--sm" type="button" data-del="' + i + '">حذف</button>' +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+
+    var cats = document.getElementById('cats');
+    cats.innerHTML = STORE.categories().map(function (c) {
+      return '<option value="' + STORE.escapeHtml(c) + '"></option>';
+    }).join('');
+  }
+
+  function renderOrders() {
+    var orders = STORE.getOrders();
+    document.getElementById('order-count').textContent = orders.length;
+    document.getElementById('orders-empty').hidden = orders.length > 0;
+    orderRows.innerHTML = orders.map(function (o) {
+      var pieces = o.items.reduce(function (n, it) { return n + it.qty; }, 0);
+      return '<tr>' +
+        '<td class="nowrap">' + STORE.escapeHtml(o.id) + '</td>' +
+        '<td>' + STORE.escapeHtml(o.customer.name) + '<br><span class="small muted">' + STORE.escapeHtml(o.customer.phone) + '</span></td>' +
+        '<td>' + STORE.escapeHtml(o.customer.governorate) + '</td>' +
+        '<td>' + pieces + '</td>' +
+        '<td>' + STORE.money(o.total) + '</td>' +
+        '<td>' + (o.customer.payment === 'cod' ? 'عند الاستلام' : o.customer.payment === 'transfer' ? 'تحويل' : 'بطاقة') + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function resetForm() {
+    form.reset();
+    document.getElementById('edit-id').value = '';
+    document.getElementById('p-stock').value = '10';
+    document.getElementById('p-emoji').value = '📦';
+    formTitle.textContent = 'إضافة منتج جديد';
+    saveBtn.textContent = 'حفظ المنتج';
+    cancelBtn.hidden = true;
+  }
+
+  rows.addEventListener('click', function (e) {
+    var editBtn = e.target.closest('[data-edit]');
+    var delBtn = e.target.closest('[data-del]');
+    var list = products();
+
+    if (editBtn) {
+      var p = list[parseInt(editBtn.getAttribute('data-edit'), 10)];
+      document.getElementById('edit-id').value = p.id;
+      document.getElementById('p-name').value = p.name;
+      document.getElementById('p-category').value = p.category;
+      document.getElementById('p-type').value = p.type;
+      document.getElementById('p-price').value = p.price;
+      document.getElementById('p-old').value = p.oldPrice || '';
+      document.getElementById('p-stock').value = p.stock;
+      document.getElementById('p-emoji').value = p.emoji;
+      document.getElementById('p-short').value = p.short;
+      document.getElementById('p-desc').value = p.description || '';
+      formTitle.textContent = 'تعديل: ' + p.name;
+      saveBtn.textContent = 'حفظ التعديلات';
+      cancelBtn.hidden = false;
+      document.getElementById('p-name').focus();
+    }
+
+    if (delBtn) {
+      var idx = parseInt(delBtn.getAttribute('data-del'), 10);
+      var target = list[idx];
+      if (!confirm('حذف "' + target.name + '" من الكتالوج؟')) return;
+      list.splice(idx, 1);
+      STORE.saveProducts(list);
+      STORE.removeFromCart(target.id);
+      STORE.toast('تم حذف المنتج');
+      renderProducts();
+      resetForm();
+    }
+  });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var list = products();
+    var id = document.getElementById('edit-id').value;
+    var name = document.getElementById('p-name').value.trim();
+    var price = parseFloat(document.getElementById('p-price').value);
+
+    if (!name || isNaN(price) || price < 0) {
+      STORE.toast('اكتب اسم وسعر صحيحين', 'err');
+      return;
+    }
+
+    var payload = {
+      name: name,
+      category: document.getElementById('p-category').value.trim() || 'عام',
+      type: document.getElementById('p-type').value,
+      price: price,
+      oldPrice: parseFloat(document.getElementById('p-old').value) || 0,
+      stock: parseInt(document.getElementById('p-stock').value, 10) || 0,
+      emoji: document.getElementById('p-emoji').value || '📦',
+      short: document.getElementById('p-short').value.trim() || name,
+      description: document.getElementById('p-desc').value.trim()
+    };
+
+    if (id) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === id) {
+          payload.id = id;
+          payload.gradient = list[i].gradient;
+          payload.rating = list[i].rating;
+          payload.reviews = list[i].reviews;
+          payload.specs = list[i].specs || [];
+          list[i] = payload;
+        }
+      }
+      STORE.toast('تم حفظ التعديلات', 'ok');
+    } else {
+      payload.id = 'p-' + Date.now().toString(36);
+      payload.gradient = GRADIENTS[list.length % GRADIENTS.length];
+      payload.rating = 0;
+      payload.reviews = 0;
+      payload.specs = [];
+      list.unshift(payload);
+      STORE.toast('تمت إضافة المنتج', 'ok');
+    }
+
+    STORE.saveProducts(list);
+    renderProducts();
+    resetForm();
+  });
+
+  cancelBtn.addEventListener('click', resetForm);
+
+  document.getElementById('reset').addEventListener('click', function () {
+    if (!confirm('هيتم استرجاع المنتجات النموذجية وضياع تعديلاتك. متأكد؟')) return;
+    STORE.resetProducts();
+    renderProducts();
+    resetForm();
+    STORE.toast('تم استرجاع البيانات النموذجية', 'ok');
+  });
+
+  document.getElementById('export').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(products(), null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'products.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    STORE.toast('تم تصدير المنتجات');
+  });
+
+  document.getElementById('clear-orders').addEventListener('click', function () {
+    if (!confirm('مسح كل الطلبات المحفوظة؟')) return;
+    try { localStorage.removeItem('ec_orders_v1'); } catch (e) {}
+    renderOrders();
+    STORE.toast('تم مسح الطلبات');
+  });
+
+  renderProducts();
+  renderOrders();
+})();
+</script>
+</body>
+</html>

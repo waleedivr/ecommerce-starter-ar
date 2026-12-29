@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تفاصيل المنتج — متجري</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Cpath d='M30 40h40l-4 32H34z' fill='%23fff'/%3E%3Cpath d='M40 40a10 10 0 0 1 20 0' fill='none' stroke='%23fff' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">م</span>
+      <span>متجري<small>متجر رقمي عربي جاهز</small></span>
+    </a>
+    <nav class="site-nav" aria-label="التنقل الرئيسي">
+      <a href="index.html">الكتالوج</a>
+      <a href="cart.html">السلة</a>
+      <a href="admin.html">لوحة الإدارة</a>
+    </nav>
+    <a class="cart-link" href="cart.html">
+        <span aria-hidden="true">🛒</span>
+        <span>السلة</span>
+        <span class="cart-count" data-cart-count>0</span>
+      </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="crumbs" aria-label="مسار التصفح">
+    <a href="index.html">الكتالوج</a>
+    <span aria-hidden="true">›</span>
+    <span id="crumb-cat">—</span>
+    <span aria-hidden="true">›</span>
+    <span id="crumb-name">—</span>
+  </nav>
+
+  <div id="detail-host"></div>
+
+  <section id="related-section" hidden>
+    <div class="section-head">
+      <h2>منتجات مشابهة</h2>
+      <a class="small muted" href="index.html">شوف كل المنتجات ←</a>
+    </div>
+    <div class="product-grid" id="related"></div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span>© 2026 متجري — قالب مفتوح المصدر برخصة MIT.</span>
+    <nav aria-label="روابط تذييل">
+      <a href="index.html">الكتالوج</a>
+      <a href="cart.html">السلة</a>
+      <a href="admin.html">لوحة الإدارة</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="products.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var host = document.getElementById('detail-host');
+  var params = new URLSearchParams(location.search);
+  var id = params.get('id');
+  var product = id ? STORE.findProduct(id) : null;
+
+  function notFound() {
+    host.innerHTML = '<div class="empty-state"><span class="big" aria-hidden="true">🤷</span>' +
+      '<h3>المنتج غير موجود</h3><p class="muted">يمكن الرابط قديم أو المنتج اتشال من الكتالوج.</p>' +
+      '<a class="btn btn--brand" href="index.html">رجوع للكتالوج</a></div>';
+  }
+
+  if (!product) {
+    notFound();
+    return;
+  }
+
+  document.title = product.name + ' — متجري';
+  document.getElementById('crumb-cat').textContent = product.category;
+  document.getElementById('crumb-name').textContent = product.name;
+
+  var off = product.oldPrice && product.oldPrice > product.price
+    ? Math.round((1 - product.price / product.oldPrice) * 100)
+    : 0;
+
+  var stockPill = product.type === 'digital'
+    ? '<span class="pill pill--ok">تسليم رقمي فوري</span>'
+    : (product.stock > 0
+        ? '<span class="pill pill--ok">متوفر (' + product.stock + ' قطعة)</span>'
+        : '<span class="pill pill--warn">غير متوفر حاليًا</span>');
+
+  var specs = (product.specs || []).map(function (s) {
+    return '<tr><th scope="row">' + STORE.escapeHtml(s.k) + '</th><td>' + STORE.escapeHtml(s.v) + '</td></tr>';
+  }).join('');
+
+  host.innerHTML =
+    '<article class="detail">' +
+      '<div class="detail-art" style="background:' + product.gradient + '" aria-hidden="true">' + product.emoji + '</div>' +
+      '<div>' +
+        '<span class="card-cat">' + STORE.escapeHtml(product.category) + '</span>' +
+        '<h1>' + STORE.escapeHtml(product.name) + '</h1>' +
+        '<div class="rating">' + STORE.stars(product.rating) + ' <span>(' + product.reviews + ' تقييم)</span></div>' +
+        '<div class="detail-price">' +
+          '<span class="price">' + STORE.money(product.price) + '</span>' +
+          (product.oldPrice && product.oldPrice > product.price
+            ? '<span class="price-old">' + STORE.money(product.oldPrice) + '</span>' +
+              '<span class="pill pill--warn">خصم ' + off + '%</span>'
+            : '') +
+        '</div>' +
+        '<div class="detail-meta">' + stockPill +
+          '<span class="pill">' + (product.type === 'digital' ? 'منتج رقمي' : 'شحن ' + STORE.money(60)) + '</span>' +
+        '</div>' +
+        '<p>' + STORE.escapeHtml(product.description) + '</p>' +
+        '<div class="buy-row">' +
+          '<div class="qty" role="group" aria-label="الكمية">' +
+            '<button type="button" id="minus" aria-label="تقليل الكمية">−</button>' +
+            '<input id="qty" type="number" min="1" max="99" value="1" aria-label="الكمية">' +
+            '<button type="button" id="plus" aria-label="زيادة الكمية">+</button>' +
+          '</div>' +
+          '<button class="btn btn--brand" id="add" type="button">أضف للسلة</button>' +
+          '<a class="btn btn--ghost" href="cart.html">الذهاب للسلة</a>' +
+        '</div>' +
+        '<p class="hint">' + (product.type === 'digital'
+          ? 'هذا منتج رقمي: يوصلك رابط التحميل على الإيميل بعد تأكيد الطلب، ومفيش مصاريف شحن.'
+          : 'الشحن 60 ج.م، ومجاني للطلبات فوق ' + STORE.money(1500) + '. الاستبدال خلال 14 يوم من الاستلام.') + '</p>' +
+        '<table class="spec-table"><caption class="small muted" style="text-align:start;padding-bottom:6px">المواصفات</caption><tbody>' + specs + '</tbody></table>' +
+      '</div>' +
+    '</article>';
+
+  var qty = document.getElementById('qty');
+  function clampQty() {
+    var v = parseInt(qty.value, 10);
+    if (!v || v < 1) v = 1;
+    if (v > 99) v = 99;
+    qty.value = v;
+    return v;
+  }
+  document.getElementById('minus').addEventListener('click', function () {
+    qty.value = Math.max(1, (parseInt(qty.value, 10) || 1) - 1);
+  });
+  document.getElementById('plus').addEventListener('click', function () {
+    qty.value = Math.min(99, (parseInt(qty.value, 10) || 1) + 1);
+  });
+  qty.addEventListener('change', clampQty);
+  document.getElementById('add').addEventListener('click', function () {
+    STORE.addToCart(product.id, clampQty());
+    STORE.toast('تمت إضافة ' + product.name + ' للسلة', 'ok');
+  });
+
+  /* related products */
+  var related = STORE.getProducts().filter(function (p) {
+    return p.id !== product.id && p.category === product.category;
+  }).slice(0, 4);
+
+  if (related.length) {
+    document.getElementById('related-section').hidden = false;
+    document.getElementById('related').innerHTML = related.map(function (p) {
+      return '<article class="product-card">' +
+        '<a class="thumb" href="product.html?id=' + encodeURIComponent(p.id) + '" style="background:' + p.gradient + '" aria-label="' + STORE.escapeHtml(p.name) + '">' +
+          '<span aria-hidden="true">' + p.emoji + '</span></a>' +
+        '<div class="card-body">' +
+          '<h3 class="card-title"><a href="product.html?id=' + encodeURIComponent(p.id) + '">' + STORE.escapeHtml(p.name) + '</a></h3>' +
+          '<div class="price-row"><span class="price">' + STORE.money(p.price) + '</span></div>' +
+          '<div class="card-actions"><button class="btn btn--brand btn--sm btn--block" type="button" data-add="' + STORE.escapeHtml(p.id) + '">أضف للسلة</button></div>' +
+        '</div></article>';
+    }).join('');
+
+    document.getElementById('related').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-add]');
+      if (!btn) return;
+      STORE.addToCart(btn.getAttribute('data-add'), 1);
+      STORE.toast('تمت الإضافة للسلة', 'ok');
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إتمام الطلب — متجري</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Cpath d='M30 40h40l-4 32H34z' fill='%23fff'/%3E%3Cpath d='M40 40a10 10 0 0 1 20 0' fill='none' stroke='%23fff' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">م</span>
+      <span>متجري<small>متجر رقمي عربي جاهز</small></span>
+    </a>
+    <nav class="site-nav" aria-label="التنقل الرئيسي">
+      <a href="index.html">الكتالوج</a>
+      <a href="cart.html">السلة</a>
+      <a href="admin.html">لوحة الإدارة</a>
+    </nav>
+    <a class="cart-link" href="cart.html">
+        <span aria-hidden="true">🛒</span>
+        <span>السلة</span>
+        <span class="cart-count" data-cart-count>0</span>
+      </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="section-head">
+    <h1>إتمام الطلب</h1>
+    <a class="small muted" href="cart.html">رجوع للسلة ←</a>
+  </div>
+
+  <div id="checkout-empty" class="empty-state" hidden>
+    <span class="big" aria-hidden="true">🧾</span>
+    <h3>مفيش منتجات لإتمام الطلب</h3>
+    <p class="muted">السلة فاضية، اختار منتج الأول.</p>
+    <a class="btn btn--brand" href="index.html">تصفح المنتجات</a>
+  </div>
+
+  <section id="success" class="success" hidden aria-live="polite">
+    <div class="tick" aria-hidden="true">✓</div>
+    <h2>تم استلام طلبك</h2>
+    <p class="muted">هنكلمك على رقم الموبايل لتأكيد الطلب قبل الشحن.</p>
+    <div class="order-box" id="order-number">—</div>
+    <div id="success-summary" class="small muted" style="max-width:460px;margin:0 auto 18px"></div>
+    <a class="btn btn--brand" href="index.html">متابعة التسوق</a>
+    <a class="btn btn--ghost" href="admin.html" style="margin-inline-start:8px">عرض الطلبات في لوحة الإدارة</a>
+  </section>
+
+  <form id="checkout-form" class="cart-layout" novalidate hidden>
+    <section class="panel">
+      <h2>بيانات الشحن</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="fullName">الاسم بالكامل</label>
+          <input id="fullName" name="fullName" type="text" autocomplete="name" required>
+          <span class="err" data-err-for="fullName"></span>
+        </div>
+        <div class="field">
+          <label for="phone">رقم الموبايل</label>
+          <input id="phone" name="phone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel" required>
+          <span class="err" data-err-for="phone"></span>
+        </div>
+        <div class="field">
+          <label for="email">الإيميل (اختياري، مطلوب للمنتجات الرقمية)</label>
+          <input id="email" name="email" type="email" autocomplete="email">
+          <span class="err" data-err-for="email"></span>
+        </div>
+        <div class="field">
+          <label for="gov">المحافظة</label>
+          <select id="gov" name="gov" required>
+            <option value="">اختار المحافظة</option>
+          </select>
+          <span class="err" data-err-for="gov"></span>
+        </div>
+        <div class="field field--wide">
+          <label for="address">العنوان بالتفصيل</label>
+          <textarea id="address" name="address" placeholder="اسم الشارع، رقم العمارة، الدور، علامة مميزة" required></textarea>
+          <span class="err" data-err-for="address"></span>
+        </div>
+        <div class="field field--wide">
+          <label for="notes">ملاحظات على الطلب (اختياري)</label>
+          <textarea id="notes" name="notes" placeholder="مثال: يفضل التوصيل بعد الخامسة"></textarea>
+          <span class="err" data-err-for="notes"></span>
+        </div>
+      </div>
+
+      <h2 style="margin-top:22px">طريقة الدفع</h2>
+      <div class="pay-options">
+        <label class="pay-option">
+          <input type="radio" name="pay" value="cod" checked>
+          <span><b>الدفع عند الاستلام</b><span>تدفع كاش للمندوب عند وصول الطلب.</span></span>
+        </label>
+        <label class="pay-option">
+          <input type="radio" name="pay" value="transfer">
+          <span><b>تحويل بنكي / محفظة إلكترونية</b><span>هنبعتلك بيانات الحساب بعد تأكيد الطلب.</span></span>
+        </label>
+        <label class="pay-option">
+          <input type="radio" name="pay" value="card">
+          <span><b>بطاقة (تجريبي)</b><span>واجهة توضيحية فقط — مش متصلة ببوابة دفع حقيقية.</span></span>
+        </label>
+      </div>
+      <p class="hint">الدفع بالبطاقة هنا شكلي. لتشغيله فعليًا اربط بوابة دفع (Paymob / Stripe / Fawry) زي ما هو موضّح في الـ README.</p>
+    </section>
+
+    <aside class="panel">
+      <h2>ملخص الطلب</h2>
+      <div id="summary-lines"></div>
+      <div class="summary-row" style="margin-top:10px"><span>المجموع الفرعي</span><span id="sum-subtotal">0</span></div>
+      <div class="summary-row"><span>الشحن</span><span id="sum-shipping">0</span></div>
+      <div class="summary-row" id="sum-discount-row" hidden><span>الخصم</span><span id="sum-discount">0</span></div>
+      <div class="summary-row summary-row--total"><span>الإجمالي</span><span id="sum-total">0</span></div>
+      <button class="btn btn--brand btn--block" type="submit" id="place-order" style="margin-top:16px">تأكيد الطلب</button>
+      <p class="small muted" style="margin-top:10px">بالضغط على تأكيد الطلب أنت موافق على سياسة الاستبدال خلال 14 يوم.</p>
+    </aside>
+  </form>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span>© 2026 متجري — قالب مفتوح المصدر برخصة MIT.</span>
+    <nav aria-label="روابط تذييل">
+      <a href="index.html">الكتالوج</a>
+      <a href="cart.html">السلة</a>
+      <a href="admin.html">لوحة الإدارة</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="products.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var GOVERNORATES = ['القاهرة','الجيزة','الإسكندرية','الدقهلية','الشرقية','المنوفية','القليوبية','البحيرة','الغربية','بورسعيد','دمياط','الإسماعيلية','السويس','كفر الشيخ','الفيوم','بني سويف','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','الوادي الجديد','مطروح','شمال سيناء','جنوب سيناء'];
+
+  var COUPON_KEY = 'ec_coupon_v1';
+  var form = document.getElementById('checkout-form');
+  var success = document.getElementById('success');
+  var emptyBox = document.getElementById('checkout-empty');
+
+  var coupon = '';
+  try { coupon = localStorage.getItem(COUPON_KEY) || ''; } catch (e) {}
+
+  var details = STORE.cartDetails(coupon);
+
+  if (!details.items.length) {
+    emptyBox.hidden = false;
+    return;
+  }
+
+  form.hidden = false;
+
+  var gov = document.getElementById('gov');
+  GOVERNORATES.forEach(function (g) {
+    var opt = document.createElement('option');
+    opt.value = g;
+    opt.textContent = g;
+    gov.appendChild(opt);
+  });
+
+  /* summary */
+  document.getElementById('summary-lines').innerHTML = details.items.map(function (line) {
+    return '<div class="summary-row"><span>' + STORE.escapeHtml(line.product.name) + ' × ' + line.qty +
+      '</span><span>' + STORE.money(line.lineTotal) + '</span></div>';
+  }).join('');
+  document.getElementById('sum-subtotal').textContent = STORE.money(details.subtotal);
+  document.getElementById('sum-shipping').textContent = details.shipping ? STORE.money(details.shipping) : 'مجاني';
+  document.getElementById('sum-total').textContent = STORE.money(details.total);
+  if (details.discount > 0) {
+    document.getElementById('sum-discount-row').hidden = false;
+    document.getElementById('sum-discount').textContent = '−' + STORE.money(details.discount);
+  }
+
+  var hasDigital = details.digitalCount > 0;
+  var emailField = document.getElementById('email');
+  if (hasDigital) emailField.required = true;
+
+  /* validation */
+  function setError(name, message) {
+    var slot = document.querySelector('[data-err-for="' + name + '"]');
+    var field = document.querySelector('[data-err-for="' + name + '"]').closest('.field');
+    if (slot) slot.textContent = message || '';
+    if (field) field.setAttribute('data-invalid', message ? 'true' : 'false');
+  }
+
+  function validate() {
+    var ok = true;
+    var name = document.getElementById('fullName').value.trim();
+    var phone = document.getElementById('phone').value.replace(/[\s-]/g, '');
+    var email = emailField.value.trim();
+    var address = document.getElementById('address').value.trim();
+    var govValue = gov.value;
+
+    if (name.length < 3) { setError('fullName', 'اكتب الاسم بالكامل (3 حروف على الأقل).'); ok = false; }
+    else setError('fullName', '');
+
+    if (!/^01[0125][0-9]{8}$/.test(phone)) {
+      setError('phone', 'رقم مصري غير صحيح. مثال: 01012345678');
+      ok = false;
+    } else setError('phone', '');
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      setError('email', 'صيغة الإيميل غير صحيحة.');
+      ok = false;
+    } else if (!email && hasDigital) {
+      setError('email', 'محتاج إيميل لإرسال المنتجات الرقمية.');
+      ok = false;
+    } else setError('email', '');
+
+    if (!govValue) { setError('gov', 'اختار المحافظة.'); ok = false; }
+    else setError('gov', '');
+
+    if (address.length < 10) { setError('address', 'اكتب عنوان أوضح (10 حروف على الأقل).'); ok = false; }
+    else setError('address', '');
+
+    return ok;
+  }
+
+  ['fullName', 'phone', 'email', 'address'].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener('blur', validate);
+    el.addEventListener('input', function () { setError(id, ''); });
+  });
+  gov.addEventListener('change', validate);
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!validate()) {
+      STORE.toast('راجع الحقول المعلّمة بالأحمر', 'err');
+      var firstInvalid = document.querySelector('.field[data-invalid="true"] input, .field[data-invalid="true"] textarea, .field[data-invalid="true"] select');
+      if (firstInvalid) firstInvalid.focus();
+      return;
+    }
+
+    var payment = form.querySelector('input[name="pay"]:checked').value;
+    var order = {
+      id: STORE.newOrderNumber(),
+      createdAt: new Date().toISOString(),
+      customer: {
+        name: document.getElementById('fullName').value.trim(),
+        phone: document.getElementById('phone').value.replace(/[\s-]/g, ''),
+        email: emailField.value.trim(),
+        governorate: gov.value,
+        address: document.getElementById('address').value.trim(),
+        notes: document.getElementById('notes').value.trim(),
+        payment: payment
+      },
+      items: details.items.map(function (l) {
+        return { id: l.product.id, name: l.product.name, qty: l.qty, price: l.product.price, lineTotal: l.lineTotal, type: l.product.type };
+      }),
+      subtotal: details.subtotal,
+      shipping: details.shipping,
+      discount: details.discount,
+      total: details.total,
+      coupon: coupon || null
+    };
+
+    STORE.saveOrder(order);
+    STORE.clearCart();
+    try { localStorage.removeItem(COUPON_KEY); } catch (err) {}
+
+    form.hidden = true;
+    success.hidden = false;
+    document.getElementById('order-number').textContent = order.id;
+    document.getElementById('success-summary').innerHTML =
+      STORE.escapeHtml(order.customer.name) + ' · ' + STORE.escapeHtml(order.customer.governorate) +
+      '<br>الإجمالي: <b>' + STORE.money(order.total) + '</b> · ' +
+      (payment === 'cod' ? 'الدفع عند الاستلام' : payment === 'transfer' ? 'تحويل بنكي' : 'بطاقة (تجريبي)') +
+      (hasDigital ? '<br>هيوصلك رابط المنتجات الرقمية على ' + STORE.escapeHtml(order.customer.email) : '');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+})();
+</script>
+</body>
+</html>
